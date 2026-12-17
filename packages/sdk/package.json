@@ -1,0 +1,52 @@
+{
+  "name": "ripa-sdk",
+  "version": "0.1.0",
+  "description": "Typed client for Ripa on Robinhood Chain: pools, strategies, backtests, vaults and fee-funded liquidity, with transactions ready to sign.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "viem": "2.58.10"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  },
+  "keywords": [
+    "ripa",
+    "robinhood-chain",
+    "uniswap",
+    "liquidity",
+    "vaults",
+    "sdk"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RipaProtocol/ripa.git",
+    "directory": "packages/sdk"
+  },
+  "homepage": "https://ripa.fun",
+  "bugs": {
+    "url": "https://github.com/RipaProtocol/ripa/issues"
+  }
+}

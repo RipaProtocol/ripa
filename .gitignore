@@ -1,0 +1,23 @@
+node_modules/
+.next/
+dist/
+out/
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
+!.env.example
+# owner-only settings: token shares, launch factory, keys never live in the repo
+config/local.json
+config/*.local.*
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+engine/data/
+.rehearsal/
+.local-run/
+
+# the owner's own notes and design rounds stay on this machine
+docs/BUILD-BRIEF.md
+designs/
+contracts/foundry-pp/

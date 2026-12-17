@@ -1,0 +1,51 @@
+{
+  "name": "ripa-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for Ripa on Robinhood Chain: pools, strategies, backtests, vaults and fee-funded liquidity, with unsigned transactions an agent can hand to a wallet.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "ripa-mcp": "./dist/main.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node dist/main.js",
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "ripa-sdk": "^0.1.0",
+    "viem": "2.58.10",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  },
+  "keywords": [
+    "ripa",
+    "mcp",
+    "robinhood-chain",
+    "uniswap",
+    "liquidity"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RipaProtocol/ripa.git",
+    "directory": "packages/mcp"
+  },
+  "homepage": "https://ripa.fun",
+  "bugs": {
+    "url": "https://github.com/RipaProtocol/ripa/issues"
+  }
+}
