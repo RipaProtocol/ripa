@@ -22,7 +22,13 @@ async function get<T>(path: string, fallback: T): Promise<T> {
   return (await engineTry<T>(path)).body ?? fallback;
 }
 
-export const getPools = cache(() => get<{ pools: PoolView[]; block: number }>("/api/pools", { pools: [], block: 0 }));
+// A pool whose fee is under 0.001% pays its liquidity next to nothing; the ones seen trade huge volume against tiny
+// depth, which reads as trading with itself. They stay out of every list.
+const MIN_FEE_PIPS = 10;
+export const getPools = cache(async () => {
+  const r = await get<{ pools: PoolView[]; block: number }>("/api/pools", { pools: [], block: 0 });
+  return { ...r, pools: r.pools.filter((p) => p.fee >= MIN_FEE_PIPS) };
+});
 export const getPool = cache((id: string) => engineTry<PoolView>(`/api/pools/${id}`));
 export const getPoolHours = cache((id: string, days: number) => get<{ hours: HourView[] }>(`/api/pools/${id}/history?days=${days}`, { hours: [] }));
 /** The hourly closes of several pools at once, for the range charts: pool id to its hours, oldest first. */

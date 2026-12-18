@@ -19,7 +19,10 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
     .filter((p) => (p.version === 3 || p.version === 4) && p.history.from !== null && now - (p.history.from ?? now) > 14 * 3600)
     .map((p) => ({ id: p.id, pair: p.pair, base: p.base.symbol, quote: p.quote.symbol, fee: p.feeText, volume: Number(p.volume24hUsd), from: p.history.from, presets: (byPool.get(p.id) ?? any).slice().sort((a, b) => a - b) }))
     .sort((a, b) => b.volume - a.volume);
-  const [ip, ir] = (q.strategy ?? "").split(":");
+  // with nothing picked, open on the best ranked strategy that can run here, not on whichever pool traded most
+  const ids = new Set(list.map((p) => p.id));
+  const top = strategies.find((s) => ids.has(s.pool));
+  const [ip, ir] = (q.strategy ?? (top ? `${top.pool}:${top.presetId}` : "")).split(":");
   const rules = presets.filter((p) => p.kind !== "fee-funded").map((p) => ({ id: p.id, name: p.name, blurb: p.blurb }));
   return (
     <div className="page" data-crop="c">
