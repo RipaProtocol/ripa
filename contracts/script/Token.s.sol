@@ -30,7 +30,8 @@ contract Token is Script {
         require(uint256(l.owner) + l.liquidity + l.burn == 10_000, "shares must add up to 10,000");
     }
 
-    /// @notice ROUTER_FACTORY: from the vault system's deploy. PAYEE: where the owner's part goes (the dev wallet by
+    /// @notice ROUTER_FACTORY: from the vault system's deploy. LAUNCHER: the wallet that will create the token on the
+    ///         launchpad (the burn pot accepts only its token; the dev wallet by default). PAYEE: where the owner's part goes (the dev wallet by
     ///         default). OUT: the address file to add to.
     function deploy() external {
         Local memory c = _local();
@@ -43,10 +44,12 @@ contract Token is Script {
         ILaunchFactory f = ILaunchFactory(c.launchFactory);
         address router = rf.create(dev);
         uint64 n = vm.getNonce(dev);
-        RipaBurnPot pot = new RipaBurnPot(dev, f, vm.computeCreateAddress(dev, n + 1), dev);
+        address launcher = vm.envOr("LAUNCHER", dev);
+        RipaBurnPot pot = new RipaBurnPot(dev, f, vm.computeCreateAddress(dev, n + 1), launcher);
         RipaSplitter splitter = new RipaSplitter(payee, payable(router), payable(address(pot)), ILaunchFeeEscrow(f.feeEscrow()), c.owner, c.liquidity, c.burn);
         vm.stopBroadcast();
         require(pot.splitter() == address(splitter), "the pot points at the splitter");
+        require(pot.expectedDeployer() == launcher && pot.setter() == dev && splitter.payee() == payee, "wallets");
         string memory path = string.concat("broadcast/", out, ".env");
         string memory prev = vm.exists(path) ? vm.readFile(path) : "";
         vm.writeFile(path, string.concat(prev, "RIPA_TOKEN_ROUTER=", vm.toString(router), "\nRIPA_BURN_POT=", vm.toString(address(pot)), "\nRIPA_SPLITTER=", vm.toString(address(splitter)), "\n"));
