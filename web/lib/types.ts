@@ -168,6 +168,7 @@ export interface TokenView {
   burnPot?: string | null;
   totalSupply?: string | null;
   burned?: string;
+  sentToDead?: string;
   burns?: number;
   ethSpent?: string;
   potEth?: string;

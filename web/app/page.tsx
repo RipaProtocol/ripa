@@ -275,8 +275,8 @@ export default async function Home() {
           <div className="tok-stats rv" style={{ ["--d" as string]: ".12s" }}>
             {token.token ? (
               <>
-                {(token.burns ?? 0) > 0 ? (
-                  <div className="ts"><div className="k">Burned so far</div><div className="v">{units(token.burned ?? "0", 18, 0)}</div><div className="s">$RIPA bought back and burned. The total supply falls by every burn.</div></div>
+                {(token.burns ?? 0) > 0 || BigInt(token.sentToDead || "0") > 0n ? (
+                  <div className="ts"><div className="k">Burned so far</div><div className="v">{units((BigInt(token.burned || "0") + BigInt(token.sentToDead || "0")).toString(), 18, 0)}</div><div className="s">$RIPA bought back and burned by the pot, plus {units(token.sentToDead ?? "0", 18, 0)} sent to the burn address by the team.</div></div>
                 ) : (
                   <div className="ts word"><div className="k">Burned so far</div><div className="v">The first burn <em>is next.</em></div><div className="s">$RIPA is bought back and burned as soon as fees reach the pot.</div></div>
                 )}
