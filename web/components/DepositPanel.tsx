@@ -78,10 +78,16 @@ export function DepositPanel({ strategy: s, vault, factory }: { strategy: Strate
     const { a0, a1 } = amounts();
     if (a0 === 0n && a1 === 0n) throw new Error("Enter an amount.");
     const v = vault.address as `0x${string}`;
+    // a vault on a v4 pool keeps its own price record, and takes deposits once the record is 30 minutes old
+    const avgNow = client.readContract({ address: v, abi: RipaVaultAbi, functionName: "twap" }).catch((e: unknown) => {
+      const age = Number((e as { cause?: { data?: { errorName?: string; args?: unknown[] } } })?.cause?.data?.errorName === "NoHistory" ? (e as { cause: { data: { args: unknown[] } } }).cause.data.args[0] : NaN);
+      if (Number.isFinite(age)) throw new Error(`This vault was opened ${Math.floor(age / 60)} minutes ago. It keeps its own price record for 30 minutes before the first deposit, so deposits open in about ${Math.max(1, Math.ceil((1800 - age) / 60))} minutes.`);
+      throw e;
+    });
     const [[t0, t1], supply, avg] = (await Promise.all([
       client.readContract({ address: v, abi: RipaVaultAbi, functionName: "totalAmounts" }),
       client.readContract({ address: v, abi: RipaVaultAbi, functionName: "totalSupply" }),
-      client.readContract({ address: v, abi: RipaVaultAbi, functionName: "twap" }),
+      avgNow,
     ])) as [[bigint, bigint], bigint, number];
     const est = quoteShares({ amount0: a0, amount1: a1, total0: t0, total1: t1, supply, sqrtPriceX96: getSqrtPriceAtTick(Number(avg)) });
     const wraps: Tx[] = [];
@@ -140,7 +146,7 @@ export function DepositPanel({ strategy: s, vault, factory }: { strategy: Strate
           <TxRun label="Deposit" build={buildDeposit} disabled={vault.depositsPaused || !calc || "error" in calc || calc.value === 0n} onDone={() => router.refresh()} />
         ) : (
           <>
-            <p className="msg">Nobody has opened this strategy&apos;s vault yet. Opening it is one transaction anyone can send; then the deposit.</p>
+            <p className="msg">Nobody has opened this strategy&apos;s vault yet. Opening it is one transaction anyone can send; then the deposit.{pv.version === 4 ? " On this pool the vault first keeps its own price record for 30 minutes, so deposits open half an hour after it is opened." : ""}</p>
             <TxRun label="Open the vault" build={buildOpen} onDone={() => setTimeout(() => router.refresh(), 4000)} />
           </>
         )}
