@@ -10,7 +10,7 @@ npm i ripa-sdk
 ```ts
 import { Ripa } from "ripa-sdk";
 
-const ripa = new Ripa({ engine: process.env.RIPA_ENGINE_URL });
+const ripa = new Ripa(); // the public engine; pass { engine } or set RIPA_ENGINE_URL for your own
 const [best] = await ripa.strategies({ pool: "NVDA/USDG" });
 const test = await ripa.backtest(best.id, { days: 30 });
 const txs = await ripa.deposit(best.id, { USDG: "2500" }, { from: "0xYourWallet" });

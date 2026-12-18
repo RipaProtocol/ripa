@@ -6,7 +6,8 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request, ctx: { params: Promise<{ path: string[] }> }) {
   const { path } = await ctx.params;
-  const p = path.join("/");
+  // the SDK adds /api to the address it is given, so /api/engine/api/x and /api/engine/x both reach the engine's /api/x
+  const p = path.join("/").replace(/^api\//, "");
   if (!/^[a-zA-Z0-9/_:.-]+$/.test(p) || p.includes("..")) return Response.json({ error: "bad path" }, { status: 400 });
   const url = `${ENGINE_URL}/api/${p}${new URL(req.url).search}`;
   try {

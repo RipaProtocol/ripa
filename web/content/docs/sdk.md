@@ -9,7 +9,8 @@ npm i ripa-sdk
 ```ts
 import { Ripa } from "ripa-sdk";
 
-const ripa = new Ripa({ engine: "http://127.0.0.1:8790" });
+// reads the public engine; pass { engine } or set RIPA_ENGINE_URL for your own
+const ripa = new Ripa();
 
 // every live strategy on one pool, best first
 const [best] = await ripa.strategies({ pool: "NVDA/USDG" });

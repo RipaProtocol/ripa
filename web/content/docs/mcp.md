@@ -6,7 +6,7 @@
 npx -y ripa-mcp
 ```
 
-Set `RIPA_ENGINE_URL` to the engine it should read.
+It reads the public engine at `https://ripaprotocol.fun/api/engine`. To read your own engine, set `RIPA_ENGINE_URL`.
 
 ## Tools
 

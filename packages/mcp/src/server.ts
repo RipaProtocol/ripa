@@ -7,7 +7,7 @@ import { z } from "zod";
 import { Ripa, prepareBindLaunch, prepareCreateRouter, prepareRebalance, prepareWithdraw, prepareWithdrawOne, type Tx } from "ripa-sdk";
 
 export interface ServerOptions {
-  /** the engine's API root (RIPA_ENGINE_URL by default) */
+  /** the engine's API root (RIPA_ENGINE_URL, then the public engine, by default) */
   engineUrl?: string;
   ripa?: Ripa;
 }

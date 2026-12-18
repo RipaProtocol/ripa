@@ -216,7 +216,7 @@ Everything the site shows is open to code. The SDK and the MCP server read the e
 ```ts
 import { Ripa } from "ripa-sdk";
 
-const ripa = new Ripa({ engine: "http://127.0.0.1:8790" });
+const ripa = new Ripa();                                               // the public engine, or { engine } for your own
 
 const [best] = await ripa.strategies({ pool: "NVDA/USDG" });          // live strategies on one pool, best first
 const test = await ripa.backtest(best.id, { days: 30 });               // fees, loss from price moves, result against holding
@@ -232,7 +232,7 @@ const txs = await ripa.deposit(best.id, { USDG: "2500" }, { from: "0xYourWallet"
 ```json
 {
   "mcpServers": {
-    "ripa": { "command": "npx", "args": ["-y", "ripa-mcp"], "env": { "RIPA_ENGINE_URL": "http://127.0.0.1:8790" } }
+    "ripa": { "command": "npx", "args": ["-y", "ripa-mcp"] }
   }
 }
 ```

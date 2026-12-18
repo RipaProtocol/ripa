@@ -7,8 +7,11 @@ import { prepareDeposit, prepareOpenVault, prepareWithdraw, quoteShares, lessBps
 import { parseFixed } from "./math.js";
 import { NATIVE } from "./addresses.js";
 
+/** The public engine, behind the site. Your own engine works the same: pass its address or set RIPA_ENGINE_URL. */
+export const DEFAULT_ENGINE = "https://ripaprotocol.fun/api/engine";
+
 export interface RipaOptions {
-  /** where the engine answers, e.g. http://127.0.0.1:8790 (RIPA_ENGINE_URL by default) */
+  /** where the engine answers (RIPA_ENGINE_URL, then the public engine, by default) */
   engine?: string;
   rpc?: string;
   fetch?: typeof fetch;
@@ -31,8 +34,7 @@ export class Ripa {
 
   constructor(o: RipaOptions = {}) {
     const env = typeof process !== "undefined" ? process.env?.RIPA_ENGINE_URL : undefined;
-    const engine = o.engine ?? env;
-    if (!engine) throw new Error("Ripa needs an engine URL: new Ripa({ engine }) or RIPA_ENGINE_URL");
+    const engine = o.engine || env || DEFAULT_ENGINE;
     this.engine = engine.replace(/\/$/, "");
     this.f = o.fetch ?? fetch;
     this.chain = createPublicClient({ chain: robinhoodChain, transport: http(o.rpc ?? PUBLIC_RPC) }) as PublicClient;
