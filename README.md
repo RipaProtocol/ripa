@@ -1,7 +1,7 @@
 <img src=".github/readme/masthead.jpg" alt="Ripa. Liquidity between two banks." width="100%">
 
 <p align="center">
-  <a href="https://ripa.fun"><b>ripa.fun</b></a> &nbsp;·&nbsp;
+  <a href="https://ripaprotocol.fun"><b>ripaprotocol.fun</b></a> &nbsp;·&nbsp;
   <a href="web/content/docs/overview.md">Docs</a> &nbsp;·&nbsp;
   <a href="web/content/docs/api.md">Engine API</a> &nbsp;·&nbsp;
   <a href="packages/sdk">SDK</a> &nbsp;·&nbsp;
@@ -96,7 +96,7 @@ flowchart LR
     test --> score["Score and rank"]
     score --> versions[("Every version kept<br/>never edited")]
     score --> api["Engine API<br/>and live feed"]
-    api --> site["ripa.fun"]
+    api --> site["ripaprotocol.fun"]
     api --> sdk["ripa-sdk"]
     api --> mcp["ripa-mcp"]
     api --> keeper["Keeper<br/>rebalance, compound, sweep"]

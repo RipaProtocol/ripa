@@ -44,7 +44,7 @@
     "url": "git+https://github.com/RipaProtocol/ripa.git",
     "directory": "packages/mcp"
   },
-  "homepage": "https://ripa.fun",
+  "homepage": "https://ripaprotocol.fun",
   "bugs": {
     "url": "https://github.com/RipaProtocol/ripa/issues"
   }
