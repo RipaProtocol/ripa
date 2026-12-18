@@ -23,11 +23,11 @@ mkdir -p broadcast
 echo "1/4  chain $(cast chain-id --rpc-url "$RPC_URL"), dev wallet $DEV ($(cast balance "$DEV" --ether --rpc-url "$RPC_URL") ETH), guardian $GUARDIAN"
 [ "$(cast chain-id --rpc-url "$RPC_URL")" = 4663 ] || { echo "not Robinhood Chain"; exit 1; }
 echo "2/4  the vault system"
-GUARDIAN=$GUARDIAN LAUNCH_FACTORY=$LAUNCH OUT=$NAME forge script script/Deploy.s.sol:Deploy --rpc-url "$RPC_URL" --sender "$DEV" "${KEY[@]}" | grep -E "factory|Estimated|Error" || true
+GUARDIAN=$GUARDIAN LAUNCH_FACTORY=$LAUNCH OUT=$NAME forge script script/Deploy.s.sol:Deploy --rpc-url "$RPC_URL" --sender "$DEV" ${KEY[@]+"${KEY[@]}"} | grep -E "factory|Estimated|Error" || true
 [ "$SEND" = --broadcast ] || { echo "dry run done: run again with --broadcast to send"; exit 0; }
 set -a; source "broadcast/$NAME.env"; set +a
 echo "3/4  the token's router, burn pot and splitter"
-ROUTER_FACTORY=$RIPA_ROUTER_FACTORY OUT=$NAME forge script script/Token.s.sol:Token --sig "deploy()" --rpc-url "$RPC_URL" --sender "$DEV" "${KEY[@]}" | grep -E "router|pot|splitter|Error" || true
+ROUTER_FACTORY=$RIPA_ROUTER_FACTORY OUT=$NAME forge script script/Token.s.sol:Token --sig "deploy()" --rpc-url "$RPC_URL" --sender "$DEV" ${KEY[@]+"${KEY[@]}"} | grep -E "router|pot|splitter|Error" || true
 echo "4/4  read back"
 set -a; source "broadcast/$NAME.env"; set +a
 echo "     factory     $RIPA_FACTORY ($(cast code "$RIPA_FACTORY" --rpc-url "$RPC_URL" | wc -c) bytes)"
