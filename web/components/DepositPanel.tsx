@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { createPublicClient, custom, type PublicClient } from "viem";
+import { createPublicClient, custom, encodeFunctionData, parseAbi, type PublicClient } from "viem";
 import { NATIVE, RipaVaultAbi, expectedFees, getSqrtPriceAtTick, lessBps, parseFixed, prepareDeposit, prepareOpenVault, quoteShares, robinhoodChain, type Tx } from "ripa-sdk";
 import { injected } from "@/lib/chain";
 import { price, units } from "@/lib/format";
@@ -14,6 +14,9 @@ import { spanDays, windowWords } from "@/lib/chart";
 import type { Strategy, VaultView } from "@/lib/types";
 import { TxRun } from "./TxRun";
 import { useWallet } from "./Wallet";
+
+// WETH pools take WETH; people on the chain hold ETH. Whatever WETH the wallet is short is wrapped first, in the same run.
+const WETH_ABI = parseAbi(["function deposit() payable", "function balanceOf(address) view returns (uint256)"]);
 
 const safeParse = (s: string, d: number) => {
   try {
@@ -81,8 +84,14 @@ export function DepositPanel({ strategy: s, vault, factory }: { strategy: Strate
       client.readContract({ address: v, abi: RipaVaultAbi, functionName: "twap" }),
     ])) as [[bigint, bigint], bigint, number];
     const est = quoteShares({ amount0: a0, amount1: a1, total0: t0, total1: t1, supply, sqrtPriceX96: getSqrtPriceAtTick(Number(avg)) });
+    const wraps: Tx[] = [];
+    for (const [t, amt] of [[pv.token0, a0], [pv.token1, a1]] as const) {
+      if (amt === 0n || t.symbol !== "WETH" || t.address === NATIVE) continue;
+      const have = (await client.readContract({ address: t.address as `0x${string}`, abi: WETH_ABI, functionName: "balanceOf", args: [w.address] })) as bigint;
+      if (have < amt) wraps.push({ to: t.address as `0x${string}`, value: amt - have, data: encodeFunctionData({ abi: WETH_ABI, functionName: "deposit" }), description: "Wrap ETH into WETH" });
+    }
     // a swap into the range costs the pool's fee and some price impact: 2% room
-    return prepareDeposit({ vault: v, token0: pv.token0.address as `0x${string}`, token1: pv.token1.address as `0x${string}`, amount0: a0, amount1: a1, minShares: lessBps(est, 200), receiver: w.address, symbol0: pv.token0.symbol, symbol1: pv.token1.symbol }, client);
+    return [...wraps, ...(await prepareDeposit({ vault: v, token0: pv.token0.address as `0x${string}`, token1: pv.token1.address as `0x${string}`, amount0: a0, amount1: a1, minShares: lessBps(est, 200), receiver: w.address, symbol0: pv.token0.symbol, symbol1: pv.token1.symbol }, client))];
   };
 
   const buildOpen = async (): Promise<Tx[]> => {
@@ -102,7 +111,7 @@ export function DepositPanel({ strategy: s, vault, factory }: { strategy: Strate
         <label htmlFor="amt-quote">{pv.quote.symbol}</label>
         <div className="inp"><input id="amt-quote" inputMode="decimal" placeholder="0" value={quoteAmt} onChange={(e) => setQuote(e.target.value)} /><span>{pv.quote.symbol}</span></div>
       </div>
-      <p className="hint">One token is enough: the vault swaps part of it to fit the range, at your cost, not the other depositors&apos;.</p>
+      <p className="hint">One token is enough: the vault swaps part of it to fit the range, at your cost, not the other depositors&apos;.{pv.base.symbol === "WETH" || pv.quote.symbol === "WETH" ? " Plain ETH works too: any WETH you are short is wrapped first." : ""}</p>
 
       <div style={{ margin: "26px 0 8px" }}>
         <div className="k lab">The range</div>

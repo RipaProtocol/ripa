@@ -1,6 +1,6 @@
 // Plain EIP-1193 wallet access, no wallet SDK. The provider is read at the moment of the tap, never during render.
 // The site only hands prepared, unsigned transactions to the visitor's wallet; it holds no key and sends nothing.
-import { ADD_CHAIN_PARAMS, CHAIN_ID, EXPLORER, gasWithRoom, type Tx } from "ripa-sdk";
+import { ADD_CHAIN_PARAMS, CHAIN_ID, EXPLORER, type Tx } from "ripa-sdk";
 
 export interface Eip1193 {
   request(args: { method: string; params?: unknown[] | object }): Promise<unknown>;
@@ -73,11 +73,14 @@ export async function connect(): Promise<ConnectResult> {
 }
 
 const hex = (v: bigint) => "0x" + v.toString(16);
+// a deposit swaps inside the vault, so its gas moves with the pool between the estimate and the block: half again,
+// plus a margin (a deposit that ran out at its bare estimate was seen on mainnet; the unused gas is never charged)
+const withRoom = (est: bigint) => (est * 3n) / 2n + 50_000n;
 
 async function gasLimit(p: Eip1193, account: `0x${string}`, t: Tx): Promise<{ gas?: string }> {
   try {
     const est = BigInt((await p.request({ method: "eth_estimateGas", params: [{ from: account, to: t.to, data: t.data, value: hex(t.value) }] })) as string);
-    return est > 0n ? { gas: hex(gasWithRoom(est)) } : {};
+    return est > 0n ? { gas: hex(withRoom(est)) } : {};
   } catch {
     return {};
   }
