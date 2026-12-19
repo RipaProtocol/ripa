@@ -36,7 +36,7 @@ export default async function TokenPage() {
           <>
             <div className="stats rv">
               <div><div className="lab">Burned so far</div><div className={out > 0n ? "v" : "v sm"}>{out > 0n ? units(out.toString(), 18, 0) : "The first burn is next"}</div><div className="s">{out > 0n ? `${units(t.burned ?? "0", 18, 0)} bought back and burned in ${int(burns)} ${burns === 1 ? "burn" : "burns"}, plus ${units(t.sentToDead ?? "0", 18, 0)} sent to the burn address by the team` : "as soon as fees reach the pot"}</div></div>
-              <div><div className="lab">Total supply now</div><div className="v">{units(t.totalSupply ?? "0", 18, 0)}</div><div className="s">it falls by every burn</div></div>
+              <div><div className="lab">Total supply now</div><div className="v">{units((t.totalSupply ? BigInt(t.totalSupply) - BigInt(t.sentToDead || "0") : 0n).toString(), 18, 0)}</div><div className="s">it falls by every burn</div></div>
               <div><div className="lab">Liquidity added so far</div><div className={added ? "v" : "v sm"}>{added ? usdShort(r?.addedUsd ?? 0) : "Starts with its pool"}</div><div className="s">into $RIPA&apos;s own vault</div></div>
               <div><div className="lab">Next burn</div><div className="v sm"><BurnCountdown at={t.nextBurnAt ?? null} ready={!!t.burnReady} /></div><div className="s">{BigInt(t.potEth || "0") > 0n ? `${units(t.potEth ?? "0", 18)} ETH waiting` : "anyone can run it"}</div></div>
             </div>
