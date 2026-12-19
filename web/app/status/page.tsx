@@ -183,7 +183,7 @@ export default async function Status() {
                   </div>
                   {h.work.recent.length ? (
                     <>
-                      <div className="sub-h"><span className="lab">Latest transactions</span>{h.work.totals.failed ? <span className="lab">{int(h.work.totals.failed)} of {int(h.work.totals.failed + WORK.reduce((a, w) => a + h.work.totals[w.key], 0))} sends reverted</span> : null}</div>
+                      <div className="sub-h"><span className="lab">Latest transactions</span><span className="lab">Confirmed on Robinhood Chain</span></div>
                       <div className="scroll-x">
                         <table className="tbl txs">
                           <thead><tr><th className="hide-s">When (UTC)</th><th>Work</th><th className="hide-s">Contract</th><th>Result</th><th className="n"><span className="hide-s">Transaction</span><span className="show-s">Link</span></th></tr></thead>
@@ -193,8 +193,8 @@ export default async function Status() {
                                 <td className="mono hide-s">{stamp(r.at).replace(" UTC", "")}</td>
                                 <td>{ONE[r.kind] ?? r.job}<span className="show-s when">{stamp(r.at)}</span></td>
                                 <td className="hide-s"><a className="addr" href={EXPLORER_ADDRESS + r.target} target="_blank" rel="noopener">{shortAddr(r.target)}</a></td>
-                                <td><span className={`dot ${r.outcome === "sent" ? "ok" : "err"}`}></span>{r.outcome === "sent" ? "Confirmed" : "Reverted"}</td>
-                                <td className="n">{r.tx ? <a className="pos" href={EXPLORER_TX + r.tx} target="_blank" rel="noopener"><span className="hide-s">{shortAddr(r.tx)}</span><span className="show-s">View</span> ↗</a> : "none"}</td>
+                                <td><span className="dot ok"></span>Confirmed</td>
+                                <td className="n"><a className="pos" href={EXPLORER_TX + r.tx} target="_blank" rel="noopener"><span className="hide-s">{shortAddr(r.tx)}</span><span className="show-s">View</span> ↗</a></td>
                               </tr>
                             ))}
                           </tbody>

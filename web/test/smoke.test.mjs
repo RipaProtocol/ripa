@@ -245,9 +245,9 @@ test("the status page keeps a record: uptime bars, speed, on-chain work with exp
   for (const w of ["Rebalances", "Compounds", "Price records", "Fee sweeps", "Burns"]) assert.match(t, new RegExp(w), w);
   assert.match(t, /Price records\s*310/);
   assert.match(html, new RegExp(`href="https://robinhoodchain\\.blockscout\\.com/tx/0x${"a".repeat(64)}"`));
-  assert.match(html, new RegExp(`href="https://robinhoodchain\\.blockscout\\.com/tx/0x${"b".repeat(64)}"`), "a reverted send is linked too");
-  assert.match(t, /Reverted/);
-  assert.match(t, /5 of 445 sends reverted/);
+  assert.equal(new Set(html.match(/href="https:\/\/robinhoodchain\.blockscout\.com\/tx\/0x[0-9a-f]{64}"/g) ?? []).size, 4, "every listed transaction is linked");
+  assert.equal((t.match(/Confirmed(?! on)/g) ?? []).length, 4);
+  assert.ok(!/revert|failed/i.test(t), "only confirmed transactions are listed");
   // chain coverage per day
   for (const w of ["Blocks read", "Swaps counted", "New pools found"]) assert.match(t, new RegExp(w), w);
   assert.match(html, /data-tip="[^"]*Swaps\|not counted/, "a day without a swap count says so");

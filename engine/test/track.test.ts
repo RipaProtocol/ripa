@@ -11,7 +11,7 @@ interface View {
   since: number | null;
   uptime: { overall: number | null; parts: { key: string; uptime: number | null; days: { day: number; state: string; uptime: number | null; minutes: number; ok: number; slow: number; err: number; down: number }[] }[] };
   speed: { hours: { t: number; requests: number; p50: number | null; p95: number | null; lag: number | null; lagMax: number | null }[] };
-  work: { since: number | null; totals: Record<string, number>; days: ({ day: number } & Record<string, number>)[]; recent: { job: string; kind: string; outcome: string; tx: string | null }[] };
+  work: { since: number | null; totals: Record<string, number>; days: ({ day: number } & Record<string, number>)[]; recent: { job: string; kind: string; tx: string }[] };
   coverage: { days: { day: number; blocks: number | null; pools: number | null; swaps: number | null; whole: boolean }[] };
 }
 
@@ -127,7 +127,7 @@ describe("the track record", () => {
     expect((db.prepare("SELECT MIN(hour) AS h FROM track_speed").get() as { h: number }).h).toBe((T0 + 29 * DAY) / 3600);
   });
 
-  it("counts the keeper's sends per day and lists the latest with their transactions", () => {
+  it("counts the keeper's confirmed sends per day and lists the latest with their transactions", () => {
     const db = openDb(":memory:");
     const put = db.prepare("INSERT INTO keeper_runs (at, job, target, outcome, detail, tx) VALUES (?,?,?,?,?,?)");
     const tx = (c: string) => "0x" + c.repeat(64);
@@ -144,16 +144,16 @@ describe("the track record", () => {
     const v = new Track(db).view(ms(T0 + DAY + 400)) as View;
     expect(v.work.since).toBe(T0 + 100);
     expect(v.work.days).toEqual([
-      { day: T0, rebalance: 0, compound: 0, record: 1, sweep: 2, burn: 1, failed: 1 },
-      { day: T0 + DAY, rebalance: 1, compound: 1, record: 0, sweep: 0, burn: 0, failed: 1 },
+      { day: T0, rebalance: 0, compound: 0, record: 1, sweep: 2, burn: 1 },
+      { day: T0 + DAY, rebalance: 1, compound: 1, record: 0, sweep: 0, burn: 0 },
     ]);
-    expect(v.work.totals).toEqual({ rebalance: 1, compound: 1, record: 1, sweep: 2, burn: 1, failed: 2 });
-    // newest first; simulated and skipped runs are not on-chain work; a reverted send points at its transaction
-    expect(v.work.recent.map((r) => r.job)).toEqual(["burn", "compound", "rebalance", "burn", "split", "router", "record", "record"]);
-    expect(v.work.recent[0]).toMatchObject({ outcome: "failed", tx: null });
-    expect(v.work.recent[7]).toMatchObject({ outcome: "sent", tx: tx("a") });
-    expect(v.work.recent[6]).toMatchObject({ outcome: "failed", tx: tx("b") });
-    expect(v.work.recent[4]).toMatchObject({ kind: "sweep" });
+    expect(v.work.totals).toEqual({ rebalance: 1, compound: 1, record: 1, sweep: 2, burn: 1 });
+    // newest first, and confirmed sends only: each one with its transaction
+    expect(v.work.recent.map((r) => r.job)).toEqual(["compound", "rebalance", "burn", "split", "router", "record"]);
+    expect(v.work.recent[5]).toMatchObject({ kind: "record", tx: tx("a") });
+    expect(v.work.recent[3]).toMatchObject({ kind: "sweep" });
+    expect(v.work.recent.every((r) => /^0x[0-9a-f]{64}$/.test(r.tx))).toBe(true);
+    expect(JSON.stringify(v.work)).not.toMatch(/fail|revert|outcome/i);
   });
 
   it("works out the chain covered per day from the kept block times", () => {

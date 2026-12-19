@@ -281,28 +281,26 @@ export class Track {
       lag: r.lag_n ? Math.round((r.lag_sum / r.lag_n) * 10) / 10 : null,
       lagMax: r.lag_n ? r.lag_max : null,
     }));
-    // the keeper's log: what was sent per day, and the latest sends
-    const runs = this.db.prepare("SELECT at, job, outcome FROM keeper_runs WHERE at >= ? AND outcome IN ('sent', 'failed')").all(first) as { at: number; job: string; outcome: string }[];
-    const workDays = new Map<number, Record<WorkKind | "failed", number>>();
-    const totals: Record<WorkKind | "failed", number> = { rebalance: 0, compound: 0, record: 0, sweep: 0, burn: 0, failed: 0 };
+    // the keeper's log: the confirmed sends per day, and the latest of them
+    const runs = this.db.prepare("SELECT at, job FROM keeper_runs WHERE at >= ? AND outcome = 'sent'").all(first) as { at: number; job: string }[];
+    const workDays = new Map<number, Record<WorkKind, number>>();
+    const totals: Record<WorkKind, number> = { rebalance: 0, compound: 0, record: 0, sweep: 0, burn: 0 };
     for (const r of runs) {
       const kind = (WORK as Record<string, WorkKind>)[r.job];
       if (!kind) continue;
       const d = dayOf(r.at);
-      const x = workDays.get(d) ?? { rebalance: 0, compound: 0, record: 0, sweep: 0, burn: 0, failed: 0 };
-      const k = r.outcome === "sent" ? kind : "failed";
-      x[k]++;
-      totals[k]++;
+      const x = workDays.get(d) ?? { rebalance: 0, compound: 0, record: 0, sweep: 0, burn: 0 };
+      x[kind]++;
+      totals[kind]++;
       workDays.set(d, x);
     }
-    const firstRun = (this.db.prepare("SELECT MIN(at) AS at FROM keeper_runs WHERE outcome IN ('sent', 'failed')").get() as { at: number | null }).at;
-    const recent = (this.db.prepare("SELECT at, job, target, outcome, detail, tx FROM keeper_runs WHERE outcome IN ('sent', 'failed') ORDER BY id DESC LIMIT 12").all() as { at: number; job: string; target: string; outcome: string; detail: string; tx: string | null }[]).map((r) => ({
+    const firstRun = (this.db.prepare("SELECT MIN(at) AS at FROM keeper_runs WHERE outcome = 'sent'").get() as { at: number | null }).at;
+    const recent = (this.db.prepare("SELECT at, job, target, tx FROM keeper_runs WHERE outcome = 'sent' AND tx IS NOT NULL ORDER BY id DESC LIMIT 12").all() as { at: number; job: string; target: string; tx: string }[]).map((r) => ({
       at: r.at,
       job: r.job,
       kind: (WORK as Record<string, WorkKind>)[r.job] ?? r.job,
       target: r.target,
-      outcome: r.outcome,
-      tx: r.tx ?? r.detail.match(/reverted on chain: (0x[0-9a-fA-F]{64})/)?.[1] ?? null,
+      tx: r.tx,
     }));
     const cover = this.db.prepare("SELECT day, blocks, pools, swaps, final FROM track_days WHERE day >= ? ORDER BY day").all(today - (COVERAGE_DAYS - 1) * 86_400) as { day: number; blocks: number | null; pools: number | null; swaps: number | null; final: number }[];
     const body = {

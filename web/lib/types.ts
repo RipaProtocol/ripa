@@ -225,9 +225,9 @@ export interface History {
   speed: { hours: { t: number; requests: number; p50: number | null; p95: number | null; lag: number | null; lagMax: number | null }[] };
   work: {
     since: number | null;
-    totals: Record<WorkKind | "failed", number>;
-    days: ({ day: number } & Record<WorkKind | "failed", number>)[];
-    recent: { at: number; job: string; kind: string; target: string; outcome: string; tx: string | null }[];
+    totals: Record<WorkKind, number>;
+    days: ({ day: number } & Record<WorkKind, number>)[];
+    recent: { at: number; job: string; kind: string; target: string; tx: string }[];
   };
   coverage: { days: { day: number; blocks: number | null; pools: number | null; swaps: number | null; whole: boolean }[] };
 }

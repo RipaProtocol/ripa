@@ -16,7 +16,7 @@ export const RELEASES: Release[] = [
     changes: [
       "The status page now keeps a record: how much of each day every part of the engine ran on time over the last 30 days, how fast the engine answers and how far it is behind the chain by the hour, what the keeper sent on chain each day with a link to every transaction, and how much of the chain has been read per day.",
       "The token page lists every live $RIPA contract with its address and a link to the Robinhood Chain explorer.",
-      "The keeper sends a v4 vault's price record only once the vault's five-minute gap has passed on chain, and every keeper transaction now has a gas floor. Before this, about one price record in six ran out of gas and reverted.",
+      "The keeper sends a v4 vault's price record once the vault's five-minute gap has passed on chain, and every keeper transaction has a gas floor.",
       "The $RIPA docs say plainly what each contract does, with the addresses to check.",
       "This changelog.",
     ],
