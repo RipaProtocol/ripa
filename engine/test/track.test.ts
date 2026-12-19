@@ -62,6 +62,10 @@ describe("the track record", () => {
     expect(dayState(1433, 1440)).toBe("ok"); // seven minutes: a restart
     expect(dayState(1400, 1440)).toBe("warn");
     expect(dayState(1000, 1440)).toBe("err");
+    // a day that has only just begun is judged by the same minutes, not by a share of the little there is
+    expect(dayState(59, 60)).toBe("ok");
+    expect(dayState(52, 60)).toBe("warn");
+    expect(dayState(0, 80)).toBe("err");
     expect(expectedMinutes(T0, T0 + 600, T0 + 3 * DAY)).toBe(1430);
     expect(expectedMinutes(T0 + DAY, T0 + 600, T0 + 3 * DAY)).toBe(1440);
     expect(expectedMinutes(T0 - DAY, T0 + 600, T0 + 3 * DAY)).toBe(0);
@@ -78,7 +82,7 @@ describe("the track record", () => {
     const keeper = v.uptime.parts.find((p) => p.key === "keeper")!;
     const today = head.days[head.days.length - 1]!;
     expect(today.day).toBe(T0);
-    expect(today).toMatchObject({ minutes: 60, ok: 40, down: 20, state: "err" });
+    expect(today).toMatchObject({ minutes: 60, ok: 40, down: 20, state: "warn" });
     expect(today.uptime).toBeCloseTo(40 / 60);
     expect(keeper.days[keeper.days.length - 1]).toMatchObject({ minutes: 60, ok: 30, err: 10, down: 20 });
     // the days before the first note stay without data
@@ -225,5 +229,19 @@ describe("the track record", () => {
     const t2 = new Track(openDb(":memory:"));
     t2.coverage({ head: 0n }, ms(T0));
     expect((t2.view(ms(T0)) as View).coverage.days).toEqual([]);
+  });
+
+  it("drops notes taken another way, once, and keeps everything else", () => {
+    const db = openDb(":memory:");
+    db.prepare("INSERT INTO track_parts (hour, part, ok, slow, err) VALUES (1, 'head', 0, 1, 0)").run();
+    setMeta(db, "track:since", "3600");
+    setMeta(db, "track:minute", "60");
+    db.prepare("INSERT INTO track_speed (hour, requests, p50_ms, p95_ms, lag_n, lag_sum, lag_max) VALUES (1, 5, 2, 9, 1, 3, 3)").run();
+    const t = new Track(db);
+    expect(t.since()).toBeNull();
+    expect((db.prepare("SELECT COUNT(*) AS n FROM track_parts").get() as { n: number }).n).toBe(0);
+    expect((db.prepare("SELECT COUNT(*) AS n FROM track_speed").get() as { n: number }).n).toBe(1);
+    t.sample(fine, ms(T0 + 60));
+    expect(new Track(db).since()).toBe(T0 + 60);
   });
 });

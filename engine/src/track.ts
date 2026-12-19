@@ -11,9 +11,12 @@ export const PARTS = ["head", "prices", "activity", "census", "history", "strate
 /** How old a part's last good run may be and still count as on time. Pools are checked every ten minutes. */
 const FRESH: Record<string, number> = { census: 1500, prices: 300 };
 const FRESH_DEFAULT = 180;
-/** A day counts as fully up from this share of its minutes, and as degraded down to the second. */
-export const UP = 0.995;
-export const DEGRADED = 0.95;
+/** A day is fully up with at most this many minutes not on time (99.5% of a whole day), and degraded up to the
+ *  second (95%). Counted in minutes, not as a share, so a day that has only just begun is judged like any other. */
+export const UP_MINUTES = 1440 * 0.005;
+export const DEGRADED_MINUTES = 1440 * 0.05;
+/** How the notes are taken. Notes taken another way are not comparable and are dropped when this changes. */
+const SCHEME = "2";
 const BUFFER = 20_000;
 const COVERAGE_MS = 10 * 60_000;
 const COVERAGE_DAYS = 14;
@@ -37,8 +40,8 @@ export function percentile(sorted: number[], p: number): number {
 /** What a day's bar says, from the minutes a part ran on time out of the minutes it could have. */
 export function dayState(ok: number, expected: number): DayState {
   if (expected <= 0) return "none";
-  const share = ok / expected;
-  return share >= UP ? "ok" : share >= DEGRADED ? "warn" : "err";
+  const off = expected - ok;
+  return off <= UP_MINUTES ? "ok" : off <= DEGRADED_MINUTES ? "warn" : "err";
 }
 
 /** The minutes of [dayStart, dayStart + 1 day) that lie between the first note and now. */
@@ -62,7 +65,15 @@ export class Track {
   constructor(
     private db: DB,
     private keepDays = 30,
-  ) {}
+  ) {
+    if (getMeta(db, "track:scheme") !== SCHEME) {
+      db.transaction(() => {
+        db.prepare("DELETE FROM track_parts").run();
+        db.prepare("DELETE FROM meta WHERE key IN ('track:since', 'track:minute')").run();
+        setMeta(db, "track:scheme", SCHEME);
+      })();
+    }
+  }
 
   /** When the notes began (unix seconds), or null before the first one. */
   since(): number | null {

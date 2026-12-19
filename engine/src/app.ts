@@ -18,6 +18,9 @@ import { readToken, type TokenState } from "./token/reader.js";
 import { Track } from "./track.js";
 import { RipaSplitterAbi } from "ripa-sdk";
 
+/** The engine's first turn after a start takes about twenty seconds; notes begin once it is well over. */
+const FIRST_NOTE_MS = 45_000;
+
 export function buildApp(db: DB, client: PublicClient, cfg: Config, urls = rpcUrls()) {
   const engine = new Engine(db, client, cfg);
   const strategies = new Strategies(db);
@@ -135,6 +138,9 @@ export function buildApp(db: DB, client: PublicClient, cfg: Config, urls = rpcUr
   /** Notes the minute and, every ten minutes, the chain covered. Never throws: the record is not worth a crash. */
   const note = () => {
     try {
+      // not in the first seconds after a start: the parts have not had their first turn yet, and a note taken then
+      // would call a healthy engine late. The minute is noted a little later, or not at all if it ends first.
+      if (Date.now() - engine.startedAt < FIRST_NOTE_MS) return;
       track.sample(engine.pulse());
       track.coverage(engine);
     } catch (e) {

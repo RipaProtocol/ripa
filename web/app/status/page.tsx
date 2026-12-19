@@ -123,7 +123,7 @@ export default async function Status() {
               {h ? (
                 <>
                   <UptimeBars parts={h.uptime.parts} labels={LABELS} />
-                  <p className="note">A part is on time in a minute when its last good run is recent. A day is green from 99.5% of its minutes on time and amber from 95%. {h.since ? `The record began ${stamp(h.since)}; the days before it are shown as no data.` : "The record begins with the engine's next minute; until then every day is shown as no data."}</p>
+                  <p className="note">A part is on time in a minute when its last good run is recent. A day is green with at most 7 minutes not on time, which is 99.5% of a whole day, and amber up to 72. {h.since ? `The record began ${stamp(h.since)}; the days before it are shown as no data.` : "The record begins with the engine's next minute; until then every day is shown as no data."}</p>
                 </>
               ) : (
                 <p className="msg">This engine does not serve a record yet. What it is doing right now is below.</p>
