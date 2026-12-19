@@ -157,6 +157,15 @@ export class Engine {
     }
   }
 
+  /** The parts' last runs and failures alone, cheap enough to read every few seconds (the track record does). */
+  pulse(now = Date.now()) {
+    return {
+      headAgeSeconds: this.headAt ? Math.round((now - this.headAt) / 1000) : null,
+      stages: Object.fromEntries([...this.ran].map(([k, v]) => [k, Math.round((now - v) / 1000)])),
+      errors: Object.fromEntries([...this.errors].map(([k, v]) => [k, { secondsAgo: Math.round((now - v.at) / 1000), message: v.message }])),
+    };
+  }
+
   status() {
     const now = Date.now();
     return {

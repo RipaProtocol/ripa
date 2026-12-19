@@ -25,6 +25,38 @@ export function startStub(port, { withVaults = false, start = "" } = {}) {
     "/api/feefunded": { enabled: withVaults, routers: [] },
     "/api/token": withVaults ? { configured: true, token: "0x4444444444444444444444444444444444444444", burnPot: "0x5555555555555555555555555555555555555555", totalSupply: "999000000000000000000000000", burned: "1000000000000000000000000", burns: 3, ethSpent: "100000000000000000", potEth: "0", nextBurnAt: null, burnReady: false, liquidity: null } : { configured: false, liquidity: null },
   };
+  // the track record: three days of notes with one bad day for the keeper, the keeper's sends, the chain covered
+  const DAY = 86_400;
+  const today = Math.floor(1797667200 / DAY) * DAY;
+  const since = today - 2 * DAY + 600;
+  const days = (bad) => Array.from({ length: 30 }, (_x, i) => {
+    const day = today - (29 - i) * DAY;
+    if (day < today - 2 * DAY) return { day, state: "none", uptime: null, minutes: 0, ok: 0, slow: 0, err: 0, down: 0 };
+    const minutes = day === today - 2 * DAY ? 1430 : day === today ? 480 : 1440;
+    const lost = bad && day === today - DAY ? 200 : 0;
+    return { day, state: lost ? "err" : "ok", uptime: (minutes - lost) / minutes, minutes, ok: minutes - lost, slow: 0, err: lost, down: 0 };
+  });
+  const tx = (c) => "0x" + c.repeat(64);
+  const history = {
+    at: today + 8 * 3600, since, days: 30,
+    uptime: { overall: 0.9934, parts: ["head", "prices", "activity", "census", "history", "strategies", "vaults", "keeper", "token"].map((key) => ({ key, uptime: key === "keeper" ? 0.9403 : 1, days: days(key === "keeper") })) },
+    speed: { hours: Array.from({ length: 30 }, (_x, i) => ({ t: today + 8 * 3600 - (29 - i) * 3600, requests: 400 + i, p50: 3 + (i % 4) * 0.4, p95: 9 + (i % 5), lag: 2 + (i % 3) * 0.3, lagMax: 4 + (i % 6) })) },
+    work: {
+      since: today - DAY + 3600,
+      totals: { rebalance: 1, compound: 2, record: 310, sweep: 96, burn: 31, failed: 5 },
+      days: [{ day: today - DAY, rebalance: 1, compound: 1, record: 220, sweep: 64, burn: 20, failed: 5 }, { day: today, rebalance: 0, compound: 1, record: 90, sweep: 32, burn: 11, failed: 0 }],
+      recent: [
+        { at: today + 7 * 3600 + 840, job: "record", kind: "record", target: "0x7f58e7f22a37bf9633c57ddaeaef1178e8d8884d", outcome: "sent", tx: tx("a") },
+        { at: today + 7 * 3600 + 540, job: "record", kind: "record", target: "0x7f58e7f22a37bf9633c57ddaeaef1178e8d8884d", outcome: "failed", tx: tx("b") },
+        { at: today + 7 * 3600 + 480, job: "split", kind: "sweep", target: "0x6a3203996b6e26430912892c53f63dbb5161936a", outcome: "sent", tx: tx("c") },
+        { at: today + 7 * 3600 + 470, job: "burn", kind: "burn", target: "0x812581eb7f937414cc4aae5c3d533bf05cacd5f8", outcome: "sent", tx: tx("d") },
+      ],
+    },
+    coverage: { days: Array.from({ length: 14 }, (_x, i) => ({ day: today - (13 - i) * DAY, blocks: i === 13 ? 288_000 : 820_000 + i * 1000, pools: i === 13 ? 4100 : 9000 + i * 100, swaps: i < 10 ? null : i === 13 ? 380_000 : 1_000_000 + i * 1000, whole: i < 13 })) },
+  };
+  if (withVaults) routes["/api/history"] = history;
+  else routes["/api/history"] = { at: today, since: null, days: 30, uptime: { overall: null, parts: history.uptime.parts.map((p) => ({ key: p.key, uptime: null, days: p.days.map((d) => ({ ...d, state: "none", uptime: null, minutes: 0, ok: 0, err: 0 })) })) }, speed: { hours: [] }, work: { since: null, totals: { rebalance: 0, compound: 0, record: 0, sweep: 0, burn: 0, failed: 0 }, days: [], recent: [] }, coverage: { days: [] } };
+  if (withVaults) routes["/api/contracts"] = { ...routes["/api/contracts"], token: "0x4444444444444444444444444444444444444444", burnPot: "0x5555555555555555555555555555555555555555", splitter: "0x6666666666666666666666666666666666666666", tokenRouter: "0x7777777777777777777777777777777777777777", payee: "0x8888888888888888888888888888888888888888" };
   // the price lines and the hour by hour replay, from the same captured answers
   const closes = fx.history.hours.map((h) => h.close);
   routes["/api/sparks"] = { at: 0, hours: 96, sparks: Object.fromEntries(fx.pools.pools.map((p) => [p.id, { from: fx.history.hours[0].t, to: fx.history.hours[closes.length - 1].t, at: closes.map((_c, i) => i), closes }])) };

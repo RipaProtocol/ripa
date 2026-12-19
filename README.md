@@ -203,7 +203,7 @@ Any rule on any listed pool, run on the pool's real trading with a practice bala
 
 ## $RIPA
 
-$RIPA launches on Robinhood Chain's launchpad. Its trading fees are paid in ETH to `RipaSplitter`, which divides every amount by shares fixed at deployment between the team's wallet, $RIPA's own fee router, and `RipaBurnPot`. Nobody can change the shares, the router or the pot afterwards.
+$RIPA launches on Robinhood Chain's launchpad. Its trading fees are paid in ETH to `RipaSplitter`, which passes every amount on by shares fixed at deployment. The fees buy $RIPA back and burn it, and build liquidity around its price through $RIPA's own fee router. Nobody can change the shares, the router or the pot afterwards.
 
 `RipaBurnPot.burn(minTokensOut)` buys $RIPA with the pot's ETH and calls the token's own `burn`, so the total supply falls by exactly what was burned, checked on every call. Nothing is sent to a dead address. A burn may run at most every 30 minutes, spends at most 1% of the market's ETH depth, and anyone may call it.
 

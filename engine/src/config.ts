@@ -40,6 +40,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     pollMs: Math.max(1000, Number(env.RIPA_POLL_MS || 4000)),
     // how far back swaps are read for every listed pool; backtests cover what is read
     historyDays: Math.max(1, Number(env.RIPA_HISTORY_DAYS || 30)),
+    // how long the status page's track record is kept: hourly samples, the keeper's log, the chain covered per day
+    trackDays: Math.max(1, Number(env.RIPA_TRACK_DAYS || 30)),
     // pool discovery reads factory events from this block (0 = each factory's first pool)
     discoverFrom: BigInt(env.RIPA_DISCOVER_FROM || "0"),
     discover: env.RIPA_DISCOVER !== "0",

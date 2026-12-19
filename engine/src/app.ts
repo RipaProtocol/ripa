@@ -15,6 +15,8 @@ import { Keeper } from "./keeper/jobs.js";
 import { makeSigner, sendingMode } from "./keeper/signer.js";
 import { Alerts, computeAlerts } from "./keeper/alerts.js";
 import { readToken, type TokenState } from "./token/reader.js";
+import { Track } from "./track.js";
+import { RipaSplitterAbi } from "ripa-sdk";
 
 export function buildApp(db: DB, client: PublicClient, cfg: Config, urls = rpcUrls()) {
   const engine = new Engine(db, client, cfg);
@@ -23,7 +25,10 @@ export function buildApp(db: DB, client: PublicClient, cfg: Config, urls = rpcUr
   const signer = makeSigner(cfg, client, urls);
   const mode = sendingMode(cfg, urls);
   const from = (signer?.address ?? "0x000000000000000000000000000000000000dEaD") as `0x${string}`;
-  const keeper = new Keeper(db, client, book, signer, from, { splitter: cfg.contracts.splitter, burnPot: cfg.contracts.burnPot, router: cfg.contracts.tokenRouter });
+  const keeper = new Keeper(db, client, book, signer, from, { splitter: cfg.contracts.splitter, burnPot: cfg.contracts.burnPot, router: cfg.contracts.tokenRouter }, cfg.trackDays);
+  const track = new Track(db, cfg.trackDays);
+  // where the splitter pays its payee: read from the splitter itself, so the address shown is the one on chain
+  let payee: string | null = null;
   const alerts = new Alerts(cfg.alertWebhook);
   let token: TokenState | null = null;
   let keeperBalance: bigint | null = null;
@@ -44,6 +49,10 @@ export function buildApp(db: DB, client: PublicClient, cfg: Config, urls = rpcUr
     async run() {
       if (!cfg.contracts.burnPot && !cfg.contracts.token) return;
       token = await readToken(client, cfg.contracts);
+      if (cfg.contracts.splitter && !payee) {
+        const p = String(await client.readContract({ address: cfg.contracts.splitter as `0x${string}`, abi: RipaSplitterAbi, functionName: "payee" })).toLowerCase();
+        if (/^0x[0-9a-f]{40}$/.test(p) && !/^0x0+$/.test(p)) payee = p;
+      }
     },
   });
   engine.stages.push({
@@ -106,8 +115,9 @@ export function buildApp(db: DB, client: PublicClient, cfg: Config, urls = rpcUr
     {
       method: "GET",
       path: /^\/api\/contracts$/,
-      handler: () => ({ chainId: 4663, factory: cfg.contracts.factory, routerFactory: cfg.contracts.routerFactory, token: cfg.contracts.token, burnPot: cfg.contracts.burnPot, splitter: cfg.contracts.splitter, tokenRouter: cfg.contracts.tokenRouter, startBlock: Number(cfg.startBlock) }),
+      handler: () => ({ chainId: 4663, factory: cfg.contracts.factory, routerFactory: cfg.contracts.routerFactory, token: cfg.contracts.token, burnPot: cfg.contracts.burnPot, splitter: cfg.contracts.splitter, tokenRouter: cfg.contracts.tokenRouter, payee, startBlock: Number(cfg.startBlock) }),
     },
+    { method: "GET", path: /^\/api\/history$/, handler: () => track.view() },
     {
       method: "GET",
       path: /^\/api\/status$/,
@@ -122,5 +132,26 @@ export function buildApp(db: DB, client: PublicClient, cfg: Config, urls = rpcUr
       }),
     },
   ];
-  return { engine, strategies, book, keeper, alerts, routes, serve: (port: number, host: string) => serve(engine, routes, port, host) };
+  /** Notes the minute and, every ten minutes, the chain covered. Never throws: the record is not worth a crash. */
+  const note = () => {
+    try {
+      track.sample(engine.pulse());
+      track.coverage(engine);
+    } catch (e) {
+      console.error(`[track] ${(e as Error).message}`);
+    }
+  };
+  return {
+    engine,
+    strategies,
+    book,
+    keeper,
+    alerts,
+    track,
+    routes,
+    serve: (port: number, host: string) => {
+      setInterval(note, 10_000).unref();
+      return serve(engine, routes, port, host, (ms) => track.request(ms));
+    },
+  };
 }

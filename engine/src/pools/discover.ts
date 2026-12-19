@@ -66,6 +66,17 @@ export class Discovery {
   }
 
   /** How far each factory has been read, and how many pools it has. */
+  /** The block every factory's events are read up to (the least of them), or null before the first read. */
+  readTo(): number | null {
+    let least: number | null = null;
+    for (const s of this.sources) {
+      const c = this.cursor(s.key);
+      if (c === null) return null;
+      least = least === null ? Number(c) : Math.min(least, Number(c));
+    }
+    return least;
+  }
+
   progress(head: bigint) {
     return this.sources.map((s) => {
       const c = this.cursor(s.key);

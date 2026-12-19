@@ -32,6 +32,7 @@ export function Footer() {
               <span className="lab">Elsewhere</span>
               <a href={SITE.github} rel="noopener">GitHub</a>
               <a href={SITE.x} rel="noopener">X</a>
+              <Link href="/changelog">Changelog</Link>
               <Link href="/own-risk">Own risk</Link>
             </div>
           </nav>

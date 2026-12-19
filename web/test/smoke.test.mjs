@@ -60,7 +60,7 @@ const text = (html) => html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<
 async function pages(base) {
   const fx = (await import("./fixtures/engine.json", { with: { type: "json" } })).default;
   const s0 = fx.strategies.strategies[0];
-  return ["/", "/strategies", `/strategies/${s0.pool}/${s0.presetId}`, `/deposit/${s0.pool}/${s0.presetId}`, "/pools", `/pools/${fx.pool.id}`, "/practice", "/portfolio", "/fee-funded", "/token", "/status", "/docs/overview", "/docs/strategies", "/docs/vaults", "/docs/fee-funded", "/docs/token", "/docs/sdk", "/docs/mcp", "/docs/api", "/docs/safety", "/own-risk"].map((p) => base + p);
+  return ["/", "/strategies", `/strategies/${s0.pool}/${s0.presetId}`, `/deposit/${s0.pool}/${s0.presetId}`, "/pools", `/pools/${fx.pool.id}`, "/practice", "/portfolio", "/fee-funded", "/token", "/status", "/changelog", "/docs/overview", "/docs/strategies", "/docs/vaults", "/docs/fee-funded", "/docs/token", "/docs/sdk", "/docs/mcp", "/docs/api", "/docs/safety", "/own-risk"].map((p) => base + p);
 }
 
 test("every page answers, with the header and footer chrome", async () => {
@@ -221,4 +221,99 @@ test("on a new database no page is empty: each says how far the engine has come,
   const practice = text(await (await fetch(SITE3 + "/practice")).text());
   assert.match(practice, /Set it up/);
   assert.equal((await fetch(SITE3 + "/")).status, 200);
+});
+
+test("the status page keeps a record: uptime bars, speed, on-chain work with explorer links, chain coverage", async () => {
+  const html = await (await fetch(SITE2 + "/status")).text();
+  const t = text(html);
+  // what it showed before is still there
+  for (const w of ["Latest block", "Pools listed", "Live strategies", "Right now", "Keeper", "Alerts"]) assert.match(t, new RegExp(w), w);
+  // one row of thirty day bars per part, with the overall figure on top
+  assert.match(t, /Uptime, 30 days\s*99\.34%/);
+  assert.equal((html.match(/class="up-bars"/g) ?? []).length, 9, "nine parts");
+  assert.equal((html.match(/class="ub none"/g) ?? []).length, 9 * 27 + 1, "days before the record are no data, plus the legend's");
+  assert.equal((html.match(/class="ub err"/g) ?? []).length, 1 + 1, "the keeper's bad day, plus the legend's");
+  assert.match(t, /Keeper\s*94\.03%/);
+  assert.ok(!/class="ub ok"[^>]*data-tip="[^"]*No data/.test(html), "a day without data is never drawn as up");
+  // speed by the hour, two windows
+  assert.match(t, /API response time/);
+  assert.match(t, /Behind the chain/);
+  assert.match(html, /aria-pressed="true"[^>]*>24 hours</);
+  assert.match(html, />7 days</);
+  assert.equal((html.match(/class="lc-col"/g) ?? []).length, 48, "24 hours in each of the two charts");
+  // the keeper's sends per day and the latest, each linked to the explorer
+  for (const w of ["Rebalances", "Compounds", "Price records", "Fee sweeps", "Burns"]) assert.match(t, new RegExp(w), w);
+  assert.match(t, /Price records\s*310/);
+  assert.match(html, new RegExp(`href="https://robinhoodchain\\.blockscout\\.com/tx/0x${"a".repeat(64)}"`));
+  assert.match(html, new RegExp(`href="https://robinhoodchain\\.blockscout\\.com/tx/0x${"b".repeat(64)}"`), "a reverted send is linked too");
+  assert.match(t, /Reverted/);
+  assert.match(t, /5 of 445 sends reverted/);
+  // chain coverage per day
+  for (const w of ["Blocks read", "Swaps counted", "New pools found"]) assert.match(t, new RegExp(w), w);
+  assert.match(html, /data-tip="[^"]*Swaps\|not counted/, "a day without a swap count says so");
+  assert.ok(!/nobody pressed|on its own|by itself|without anyone|hands.free|autonomous/i.test(t), "plain labels only");
+});
+
+test("before the record has begun the status page says so and draws nothing as if it had gone well", async () => {
+  const html = await (await fetch(SITE + "/status")).text();
+  const t = text(html);
+  assert.match(t, /Starts with the record/);
+  assert.match(t, /every day is shown as no data/);
+  assert.equal((html.match(/class="ub ok"/g) ?? []).length, 1, "only the legend's");
+  assert.equal((html.match(/class="ub none"/g) ?? []).length, 9 * 30 + 1);
+  assert.match(t, /Collecting from the engine\S+ next minute/);
+  assert.match(t, /The keeper has not sent a transaction yet/);
+  assert.match(t, /The first day is being counted/);
+  assert.ok(!/NaN|undefined|Infinity/.test(t));
+});
+
+test("the homepage and the footer lead to the status page and the changelog", async () => {
+  const home = await (await fetch(SITE + "/")).text();
+  const hero = home.slice(home.indexOf('id="hero"'), home.indexOf('id="how"'));
+  assert.match(hero, /<a class="hero-status" href="\/status">/);
+  const foot = home.slice(home.indexOf("<footer"));
+  assert.match(foot, /href="\/status"/);
+  assert.match(foot, /href="\/changelog"/);
+});
+
+test("the changelog lists every release with its date, newest first", async () => {
+  const html = await (await fetch(SITE + "/changelog")).text();
+  const t = text(html);
+  const dates = [...html.matchAll(/class="cl-d">(\d+ [A-Z][a-z]+ \d{4})/g)].map((m) => Date.parse(m[1] + " UTC"));
+  assert.ok(dates.length >= 6, `${dates.length} releases`);
+  assert.deepEqual(dates, [...dates].sort((a, b) => b - a), "newest first");
+  const first = html.slice(html.indexOf('class="cl-e'), html.indexOf('class="cl-e', html.indexOf('class="cl-e') + 1));
+  assert.match(first, /19 December 2026/);
+  assert.match(text(first), /Latest/);
+  assert.match(text(first), /status page now keeps a record/);
+  assert.match(t, /Ripa is public/);
+  assert.match(t, /17 December 2026/);
+  // every commit of the public history is covered by an entry, and only those
+  const { RELEASES } = await import("../content/changelog.ts");
+  const covered = RELEASES.flatMap((r) => r.commits);
+  assert.equal(new Set(covered).size, covered.length);
+  assert.ok(covered.includes("8b2e13e"));
+  for (const r of RELEASES) assert.match(r.date, /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test("the token page lists every live contract to check, and nothing anywhere says who gets what share", async () => {
+  const html = await (await fetch(SITE2 + "/token")).text();
+  const t = text(html);
+  assert.match(html, /id="verify"/);
+  for (const w of ["\\$RIPA", "Fee splitter", "Payee split", "Burn pot", "Token fee router", "Vault factory"]) assert.match(t, new RegExp(w), w);
+  for (const a of ["4", "5", "6", "7", "8", "2"]) assert.match(html, new RegExp(`href="https://robinhoodchain\\.blockscout\\.com/address/0x${a.repeat(40)}"`), a);
+  assert.match(t, /6 live contracts/);
+  // a share per receiver is never written: no percentage beside a receiver, no basis points, no team's share
+  const split = /(?<![\d.])(70|80|10)\s*%|\bbps\b|basis points|team'?s? (wallet|share|part)|\bshare of (the |every )?fee|\d+\s*%\s*(goes|to the|of (the |every )?fee)/i;
+  for (const base of [SITE, SITE2]) {
+    for (const p of ["/token", "/docs/token", "/status", "/changelog", "/docs/overview"]) {
+      const page = text(await (await fetch(base + p)).text());
+      const m = page.match(split);
+      assert.equal(m, null, `${p}: "${m?.[0]}"`);
+    }
+  }
+  const doc = text(await (await fetch(SITE + "/docs/token")).text());
+  assert.match(doc, /RipaPayeeSplit/);
+  assert.match(doc, /0x812581eB7F937414cC4aAE5c3D533BF05cAcD5F8/);
+  assert.match(doc, /buy \$RIPA back and burn it/);
 });

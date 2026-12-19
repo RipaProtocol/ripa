@@ -2,7 +2,7 @@
 // an empty state that says why. Twelve seconds: the engine answers from memory, but a chain read can be slow.
 import { cache } from "react";
 import { connection } from "next/server";
-import type { Contracts, HourView, PoolView, Position, Preset, RouterView, Status, Strategy, TokenView, VaultView } from "./types";
+import type { Contracts, History, HourView, PoolView, Position, Preset, RouterView, Status, Strategy, TokenView, VaultView } from "./types";
 
 export const ENGINE_URL = (process.env.ENGINE_URL || "http://127.0.0.1:8790").replace(/\/$/, "");
 const TIMEOUT_MS = 12_000;
@@ -63,3 +63,5 @@ export const getFeeFundedToken = cache((t: string) => engineTry<RouterView & { e
 export const getToken = cache(() => get<TokenView>("/api/token", { configured: false }));
 export const getContracts = cache(() => get<Contracts | null>("/api/contracts", null));
 export const getStatus = cache(() => engineTry<Status>("/api/status"));
+/** The track record. An engine without the route (an older one) answers with none, and the page says so. */
+export const getHistory = cache(async () => (await get<History | null>("/api/history", null)));

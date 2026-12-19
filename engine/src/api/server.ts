@@ -110,8 +110,12 @@ export function poolRoutes(engine: Engine): Route[] {
   ];
 }
 
-export function serve(engine: Engine, routes: Route[], port: number, host: string) {
+/** `timed` is told how long each answered API request took, in milliseconds (the event stream and the health check
+ *  are left out: one never ends and the other is not a page's read). */
+export function serve(engine: Engine, routes: Route[], port: number, host: string, timed?: (ms: number) => void) {
   const server = createServer(async (req, res: ServerResponse) => {
+    const began = performance.now();
+    if (timed && req.method !== "OPTIONS" && req.url && req.url.startsWith("/api/") && !req.url.startsWith("/api/stream")) res.once("finish", () => timed(performance.now() - began));
     res.setHeader("access-control-allow-origin", "*");
     res.setHeader("x-content-type-options", "nosniff");
     const url = new URL(req.url || "/", "http://localhost");

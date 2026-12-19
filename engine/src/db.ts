@@ -97,6 +97,21 @@ CREATE TABLE IF NOT EXISTS keeper_runs (
   outcome TEXT NOT NULL, detail TEXT NOT NULL, tx TEXT
 );
 
+-- the track record the status page draws (track.ts): one row per part and hour with how many of its minutes the
+-- part was running on time, slow or failing; the API's response time and the head's age per hour; the chain covered
+-- per day. Kept for about a month.
+CREATE TABLE IF NOT EXISTS track_parts (
+  hour INTEGER NOT NULL, part TEXT NOT NULL, ok INTEGER NOT NULL, slow INTEGER NOT NULL, err INTEGER NOT NULL,
+  PRIMARY KEY (hour, part)
+);
+CREATE TABLE IF NOT EXISTS track_speed (
+  hour INTEGER PRIMARY KEY, requests INTEGER NOT NULL, p50_ms REAL, p95_ms REAL,
+  lag_n INTEGER NOT NULL, lag_sum INTEGER NOT NULL, lag_max INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS track_days (
+  day INTEGER PRIMARY KEY, blocks INTEGER, pools INTEGER, swaps INTEGER, final INTEGER NOT NULL DEFAULT 0
+);
+
 CREATE TABLE IF NOT EXISTS token_events (
   block INTEGER NOT NULL, log_index INTEGER NOT NULL, time INTEGER NOT NULL, kind TEXT NOT NULL,
   eth TEXT, tokens TEXT, tx TEXT NOT NULL, PRIMARY KEY (block, log_index)

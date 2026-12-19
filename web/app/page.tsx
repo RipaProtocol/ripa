@@ -117,6 +117,9 @@ export default async function Home() {
               <div className="k">{s.k}</div>
             </div>
           ))}
+          <Link className="hero-status" href="/status">
+            Status <span aria-hidden="true">→</span>
+          </Link>
           {heroPools.length ? (
             <div className="hero-pools mono">
               {heroPools.map((p) => (

@@ -21,5 +21,6 @@ The engine answers JSON over HTTP, read-only, from its database and memory. Amou
 | `GET /api/token` | $RIPA: burned, supply, its liquidity |
 | `GET /api/keeper` | The keeper's mode and its recent runs |
 | `GET /api/status` | The engine, the keeper and any alert |
+| `GET /api/history` | The engine's record: uptime per part by the day, response time and head age by the hour, the keeper's sends per day, the chain covered per day |
 | `GET /api/contracts` | The deployed addresses |
 | `GET /api/stream` | Server-sent events: swaps, blocks, strategies, vaults, keeper |

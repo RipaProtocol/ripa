@@ -1,13 +1,13 @@
 # $RIPA
 
-$RIPA launched on Robinhood Chain's launchpad. Its trading fees are paid in ETH to `RipaSplitter`, which divides every amount by shares fixed when it was deployed. Of every fee:
+$RIPA launched on Robinhood Chain's launchpad. Its trading fees are paid in ETH to `RipaSplitter`, which passes every amount on by shares fixed when it was deployed. The fees do two things:
 
-- 70% goes to the team's wallet,
-- 10% goes to `RipaFedBurnPot`, which buys $RIPA and burns it,
-- 10% goes to $RIPA's own fee router, which builds liquidity around its price (see [Fee-funded liquidity](/docs/fee-funded)),
-- 10% goes to the first burn pot, `RipaBurnPot`, and stays there. That pot accepts only a token launched from one set wallet, and $RIPA was launched from another, so it can never buy or burn, and nobody can take its ETH out.
+- they buy $RIPA back and burn it, through `RipaFedBurnPot`,
+- they build liquidity around $RIPA's price, through its own fee router (see [Fee-funded liquidity](/docs/fee-funded)).
 
-The team's 80% part of the splitter is paid to `RipaPayeeSplit`, which passes 70 of it on to the team's wallet and 10 to `RipaFedBurnPot`. Nobody can change the splitter's shares, the router or either pot. The team's wallet can hand its part to another address in two steps, which would end the 10% burn share.
+`RipaPayeeSplit` sits between the splitter and the burn pot: it receives ETH from the splitter and passes it on, the burn pot's part included. Nobody can change the splitter's shares, the router or either pot.
+
+The first burn pot, `RipaBurnPot`, accepts only a token launched from one set wallet, and $RIPA was launched from another. It can never buy or burn, and nobody can take out the ETH it holds. `RipaFedBurnPot` does the burning instead.
 
 | Contract | Address |
 |---|---|
@@ -17,6 +17,8 @@ The team's 80% part of the splitter is paid to `RipaPayeeSplit`, which passes 70
 | RipaFedBurnPot | `0x812581eB7F937414cC4aAE5c3D533BF05cAcD5F8` |
 | Fee router | `0x208A93066Fe26a191eA2f331A01073d8A320FBf1` |
 | RipaBurnPot (first, holds its ETH) | `0x0DE363ca0596a426FcC8d8126612BBfcfdb29FC6` |
+
+The [token page](/token#verify) lists the live contracts with a link to each on the Robinhood Chain explorer.
 
 ## The burn
 

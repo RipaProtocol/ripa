@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getToken } from "@/lib/data";
+import { getContracts, getToken } from "@/lib/data";
+import { EXPLORER_ADDRESS } from "@/lib/chain";
+import { Copy } from "@/components/Copy";
 import { int, price, units, usdShort } from "@/lib/format";
 import { PageHead } from "@/components/PageHead";
 import { Arrow } from "@/components/Icons";
@@ -10,8 +12,17 @@ import { BurnCountdown } from "@/components/BurnCountdown";
 export const metadata: Metadata = { title: "$RIPA", description: "$RIPA, the first user of Ripa: its trading fees buy it back and burn it, and fund its own liquidity vault." };
 
 export default async function TokenPage() {
-  const t = await getToken();
+  const [t, c] = await Promise.all([getToken(), getContracts()]);
   const r = t.liquidity ?? null;
+  // every live contract, as the engine is set up with it or reads it from the chain; one that is not set is left out
+  const verify = [
+    { name: "$RIPA", what: "The token. Its own burn lowers the total supply.", address: t.token ?? c?.token },
+    { name: "Fee splitter", what: "Receives $RIPA's trading fees in ETH and passes them on.", address: c?.splitter },
+    { name: "Payee split", what: "Passes on the ETH the splitter pays it, the burn pot's included.", address: c?.payee },
+    { name: "Burn pot", what: "Buys $RIPA with its ETH and burns it.", address: t.burnPot ?? c?.burnPot },
+    { name: "Token fee router", what: "Adds its ETH to $RIPA's own liquidity vault.", address: r?.router ?? c?.tokenRouter },
+    { name: "Vault factory", what: "Opens every Ripa vault, $RIPA's own among them.", address: c?.factory },
+  ].filter((x): x is { name: string; what: string; address: string } => !!x.address);
   const v = r?.vault ?? null;
   const burns = t.burns ?? 0;
   const out = BigInt(t.burned || "0") + BigInt(t.sentToDead || "0");
@@ -49,12 +60,25 @@ export default async function TokenPage() {
                 )}
               </div>
               <div className="panel rv" style={{ ["--d" as string]: ".08s" }}>
-                <div className="panel-h"><h2>The contracts</h2><span className="lab">Robinhood Chain</span></div>
-                <div className="row"><span className="k">Token</span><span className="v addr">{t.token}</span></div>
-                {t.burnPot ? <div className="row"><span className="k">Burn pot</span><span className="v addr">{t.burnPot}</span></div> : null}
-                {r ? <div className="row"><span className="k">Fee router</span><span className="v addr">{r.router}</span></div> : null}
-                <p className="note">Every pot burn buys $RIPA with the pot&apos;s ETH and calls the token&apos;s own burn, so the total supply really falls.</p>
+                <div className="panel-h"><h2>The burn</h2><span className="lab">Robinhood Chain</span></div>
+                <div className="row"><span className="k">Burns so far</span><span className="v">{int(burns)}</span></div>
+                <div className="row"><span className="k">ETH spent buying back</span><span className="v">{units(t.ethSpent ?? "0", 18)} ETH</span></div>
+                <div className="row"><span className="k">Waiting in the pot</span><span className="v">{units(t.potEth ?? "0", 18)} ETH</span></div>
+                <p className="note">Every pot burn buys $RIPA with the pot&apos;s ETH and calls the token&apos;s own burn, so the total supply really falls. <a href="#verify" className="pos">Check the contracts</a></p>
               </div>
+            </div>
+            <div className="panel vf rv" id="verify">
+              <div className="panel-h"><h2>Verify</h2><span className="lab">{verify.length} live contracts, Robinhood Chain</span></div>
+              <div className="vf-list">
+                {verify.map((x) => (
+                  <div className="vf-row" key={x.name}>
+                    <div><div className="vf-n">{x.name}</div><div className="vf-d">{x.what}</div></div>
+                    <div className="vf-a">{x.address}</div>
+                    <div className="vf-go"><Copy text={x.address} /><a className="lnk" href={EXPLORER_ADDRESS + x.address} target="_blank" rel="noopener">Explorer ↗</a></div>
+                  </div>
+                ))}
+              </div>
+              <p className="note">$RIPA&apos;s trading fees buy the token back and burn it, and fund its own liquidity. These are the contracts that do it: each address opens on the Robinhood Chain explorer, where its code, its balance and every transaction can be read.</p>
             </div>
           </>
         ) : (

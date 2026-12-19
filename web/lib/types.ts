@@ -185,6 +185,8 @@ export interface Contracts {
   burnPot: string | null;
   splitter: string | null;
   tokenRouter: string | null;
+  /** where the splitter pays its payee, read from the splitter on chain */
+  payee?: string | null;
   startBlock: number;
 }
 
@@ -205,4 +207,27 @@ export interface Status {
   keeper: { mode: string; why: string; address: string | null; balanceWei: string | null };
   token: { configured: boolean; burns?: number };
   alerts: { key: string; level: string; message: string; since: number }[];
+}
+
+export type DayState = "ok" | "warn" | "err" | "none";
+export type WorkKind = "rebalance" | "compound" | "record" | "sweep" | "burn";
+
+/** The engine's track record (GET /api/history): counted figures only, nothing filled in. */
+export interface History {
+  at: number;
+  /** when the minute-by-minute notes began, or null before the first */
+  since: number | null;
+  days: number;
+  uptime: {
+    overall: number | null;
+    parts: { key: string; uptime: number | null; days: { day: number; state: DayState; uptime: number | null; minutes: number; ok: number; slow: number; err: number; down: number }[] }[];
+  };
+  speed: { hours: { t: number; requests: number; p50: number | null; p95: number | null; lag: number | null; lagMax: number | null }[] };
+  work: {
+    since: number | null;
+    totals: Record<WorkKind | "failed", number>;
+    days: ({ day: number } & Record<WorkKind | "failed", number>)[];
+    recent: { at: number; job: string; kind: string; target: string; outcome: string; tx: string | null }[];
+  };
+  coverage: { days: { day: number; blocks: number | null; pools: number | null; swaps: number | null; whole: boolean }[] };
 }
