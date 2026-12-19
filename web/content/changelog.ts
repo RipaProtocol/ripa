@@ -12,6 +12,15 @@ export interface Release {
 export const RELEASES: Release[] = [
   {
     date: "2026-12-19",
+    title: "The Ripa roadmap",
+    changes: [
+      "A roadmap page with ten phases, each built in four stages, from market-hours ranges for stock pools to an open keeper anyone can run.",
+      "Each phase has its own drawing of what it does, and the roadmap is linked from the foot of every page.",
+    ],
+    commits: [],
+  },
+  {
+    date: "2026-12-19",
     title: "A status page with a record, this changelog, and contracts to check",
     changes: [
       "The status page now keeps a record: how much of each day every part of the engine ran on time over the last 30 days, how fast the engine answers and how far it is behind the chain by the hour, what the keeper sent on chain each day with a link to every transaction, and how much of the chain has been read per day.",

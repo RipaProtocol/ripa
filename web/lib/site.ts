@@ -21,6 +21,7 @@ export const NAV = [
 
 export const FOOTER = [
   { href: "/docs", label: "Docs" },
+  { href: "/roadmap", label: "Roadmap" },
   { href: "/status", label: "Status" },
   { href: "/changelog", label: "Changelog" },
   { href: "/own-risk", label: "Own risk" },
