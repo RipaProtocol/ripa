@@ -9,6 +9,9 @@ import { Arrow } from "@/components/Icons";
 import { Live } from "@/components/Live";
 import { BurnCountdown } from "@/components/BurnCountdown";
 
+// where $RIPA trades: its page on the Pons launchpad
+const PONS_URL = "https://ponsfamily.com/launchpad/0xa833df99c2f098d5aa835503d34f15bfcde85685";
+
 export const metadata: Metadata = { title: "$RIPA", description: "$RIPA, the first user of Ripa: its trading fees buy it back and burn it, and fund its own liquidity vault." };
 
 export default async function TokenPage() {
@@ -34,6 +37,12 @@ export default async function TokenPage() {
         <PageHead eyebrow="The $RIPA token" title={<>$RIPA is the first user <em>of Ripa.</em></>} lead="Fees from $RIPA trading buy the token back and burn it with the token's own burn, so the total supply falls, and they fund $RIPA's own fee-funded liquidity vault. The token runs on the same product everyone else uses." />
         {t.token ? (
           <>
+            <div className="cta" style={{ margin: "0 0 28px" }}>
+              <a className="btn pri" href={PONS_URL} target="_blank" rel="noopener noreferrer">
+                Buy $RIPA on Pons <Arrow />
+              </a>
+              <a className="btn ghost" href="#verify">Check the contracts</a>
+            </div>
             <div className="stats rv">
               <div><div className="lab">Burned so far</div><div className={out > 0n ? "v" : "v sm"}>{out > 0n ? units(out.toString(), 18, 0) : "The first burn is next"}</div><div className="s">{out > 0n ? `${units(t.burned ?? "0", 18, 0)} bought back and burned in ${int(burns)} ${burns === 1 ? "burn" : "burns"}, plus ${units(t.sentToDead ?? "0", 18, 0)} sent to the burn address by the team` : "as soon as fees reach the pot"}</div></div>
               <div><div className="lab">Total supply now</div><div className="v">{units((t.totalSupply ? BigInt(t.totalSupply) - BigInt(t.sentToDead || "0") : 0n).toString(), 18, 0)}</div><div className="s">it falls by every burn</div></div>
